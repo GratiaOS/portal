@@ -25,7 +25,7 @@ third one from the project listens to both.
 
 ## Reporting
 
-Write to **contact@gratia.space**. Every report is read, answered, and kept private: who wrote and who was named are never made
+Write to **webmaster@gratia.space**. Every report is read, answered, and kept private: who wrote and who was named are never made
 public. Whoever keeps the project may remove what breaks this code, and may ask someone to step away from the project, for a
 while or for good, saying why to them.
 
