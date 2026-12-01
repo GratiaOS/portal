@@ -60,8 +60,8 @@ Signed-off-by: Your Name <you@example.com>
 ## Credit
 
 Your name is on your commits. Work done together says so with `Co-authored-by:` lines, and a pull request may end with a
-`Credits:` line naming everyone who shaped it. Many of our commits carry `Co-authored-by: Codex Vienna <webmaster@gratia.space>`:
-that is not a person but all of us, the signal of the garden this grew in.
+`Credits:` line naming everyone who shaped it. Many of our commits carry `Co-authored-by: Codex Vienna <contact@gratia.space>` (since 2026-12-01 the address is
+`<webmaster@gratia.space>`): that is not a person but all of us, the signal of the garden this grew in.
 
 ## Ideas from elsewhere
 
