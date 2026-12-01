@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Write to **contact@gratia.space**, never to a public issue. Say what you found, which version (`GET /api/health` or
+Write to **webmaster@gratia.space**, never to a public issue. Say what you found, which version (`GET /api/health` or
 `node dist/main.js --version` tells it), and how to see it happen. You will hear back within 72 hours, and we will
 agree together when it is said in public, once there is a fix.
 
@@ -55,6 +55,6 @@ Path:       https://github.com/GratiaOS/m3/blob/c76a3cba25335e122434990b40dd9656
 Path:       https://github.com/GratiaOS/m3/blob/c76a3cba25335e122434990b40dd9656f495a0a9/docs/privacy.md
 Same idea:  report privately, an answer within days, supported versions said plainly; from gratia.space, kept in its history
             with no public copy: what is not collected cannot be leaked.
-Different:  the facts are the portal's own, read from its code and its PORTAL FACTS; the address is contact@gratia.space.
+Different:  the facts are the portal's own, read from its code and its PORTAL FACTS; the address is webmaster@gratia.space.
 Not copied: written new (MPL-2.0); M3's documentation is CC BY-SA 4.0.
 -->
