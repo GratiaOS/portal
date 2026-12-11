@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BAND, DRIFT_MAX_S, TAPE_URL, cameRound, driftFrom, rejoinTarget, tapeAddress, tapePositionAt } from './radio.ts';
+import { BAND, DRIFT_MAX_S, TAPE_URL, cameRound, driftFrom, isAnotherTape, isDue, rejoinTarget, tapeAddress, tapePositionAt } from './radio.ts';
 
 const near = (a: number, b: number, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} is not ${b}`);
 
@@ -55,4 +55,20 @@ test('a new address on every load, on the band and nowhere else', () => {
   assert.notEqual(a, b);
   assert.ok(a.startsWith(`${TAPE_URL}?`));
   assert.equal(new URL(a).origin, BAND);
+});
+
+test('a listen, or a re-join, is due once the time has gone by, and never put off for ever by a clock that was set back', () => {
+  assert.equal(isDue(1_000 + 299_999, 1_000, 300_000), false);
+  assert.equal(isDue(1_000 + 300_000, 1_000, 300_000), true);
+  assert.equal(isDue(1_001, 1_000, 0), true);
+  assert.equal(isDue(500, 1_000, 300_000), true); // the clock went back
+});
+
+test('another tape is one whose length is not the one playing; no length is no answer', () => {
+  assert.equal(isAnotherTape(3042.81, 3042.81), false);
+  assert.equal(isAnotherTape(3042.81, 3042.83), false); // the same tape, read twice
+  assert.equal(isAnotherTape(3042.81, 5400.2), true);
+  assert.equal(isAnotherTape(3042.81, NaN), false);
+  assert.equal(isAnotherTape(Infinity, 3042.81), false);
+  assert.equal(isAnotherTape(0, 3042.81), false);
 });

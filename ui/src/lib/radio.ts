@@ -8,6 +8,14 @@ export const TAPE_URL = `${BAND}/tape`;
 
 /** How far a tape may be from the clock, in seconds, before it is put back on it when it comes round. */
 export const DRIFT_MAX_S = 0.35;
+/** Between loops (a long tape comes round once an hour or more), every this long the tape is put back on the clock if it drifted. Nothing is asked of the band. */
+export const RESYNC_EVERY_MS = 30_000;
+/** And every this long, and when the page is back in front, the band is listened to once more (see `useRadio.ts`): is the tape still there, and is it the same one. */
+export const LISTEN_EVERY_MS = 300_000;
+export const BACK_LISTEN_MS = 15_000;
+/** Two readings of the same tape's length are the same to within this, in seconds. */
+const SAME_LENGTH_S = 0.05;
+
 /** The tighter tolerance for the first sound of a tape and for coming back to a page: playing starts a few tenths after the clock was read. */
 export const START_DRIFT_S = 0.1;
 
@@ -32,6 +40,20 @@ export function driftFrom(now: number, position: number, durationSeconds: number
 /** Has a looping tape just come round? Its time went back by more than a jitter (a seek of a few tenths is not it). */
 export function cameRound(previous: number, current: number): boolean {
   return current + 0.5 < previous;
+}
+
+/** Has `everyMs` gone by since `since`? A clock that was set back counts as due, so that a listen is never put off for ever. */
+export function isDue(now: number, since: number, everyMs: number): boolean {
+  return now < since || now - since >= everyMs;
+}
+
+/**
+ * Is the tape on the band another one? The band says nothing of a tape but the tape itself, so another tape is one whose length is not the one
+ * that is playing. (Two tapes of exactly the same length are the ones we cannot tell apart.) A length that is not known is no answer.
+ */
+export function isAnotherTape(playing: number, heard: number): boolean {
+  if (![playing, heard].every((n) => Number.isFinite(n) && n > 0)) return false;
+  return Math.abs(playing - heard) > SAME_LENGTH_S;
 }
 
 /**
