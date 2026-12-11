@@ -197,7 +197,10 @@ export function useRadio(): { state: RadioState; toggle: () => void } {
       if (!tape.paused) return checkRef.current?.(BACK_LISTEN_MS); // it kept playing while away: the clock and the band kept going too
       void tape
         .play()
-        .then(() => rejoin(tape, START_DRIFT_S))
+        .then(() => {
+          rejoin(tape, START_DRIFT_S);
+          checkRef.current?.(BACK_LISTEN_MS); // the band may have changed while the page was away
+        })
         .catch(() => undefined);
     };
     document.addEventListener('visibilitychange', back);
