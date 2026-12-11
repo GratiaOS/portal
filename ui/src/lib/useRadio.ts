@@ -91,7 +91,7 @@ export function useRadio(): { state: RadioState; toggle: () => void } {
     let looked = Date.now();
     let probing = false;
     const listen = (again = false) => {
-      if (probing) return;
+      if (probing || tapeRef.current !== tape) return; // not while another is listening, nor for a radio that was switched off in the meantime
       probing = true;
       looked = Date.now();
       const probe = new Audio();
