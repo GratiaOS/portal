@@ -2,7 +2,7 @@
 // screen off (Media Session, no Web Audio). It starts only from the press of the mushroom, never by itself. Nothing is sent to anyone and nothing is
 // kept: not that someone listened, not for how long. The element is made on the press and let go of when it is switched off, or when the page goes.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { DRIFT_MAX_S, START_DRIFT_S, cameRound, rejoinTarget, tapeAddress, tapePositionAt } from './radio.ts';
+import { BACK_LISTEN_MS, DRIFT_MAX_S, LISTEN_EVERY_MS, RESYNC_EVERY_MS, START_DRIFT_S, cameRound, isAnotherTape, isDue, rejoinTarget, tapeAddress, tapePositionAt } from './radio.ts';
 
 /** `off` (the tape is not playing), `tuning` (waiting for the first sound), `on`, or `silent` (no tape on the band, or it could not be heard). */
 export type RadioState = 'off' | 'tuning' | 'on' | 'silent';
@@ -20,8 +20,17 @@ const session = (): MediaSession | undefined => (typeof navigator !== 'undefined
 export function useRadio(): { state: RadioState; toggle: () => void } {
   const [state, setState] = useState<RadioState>('off');
   const tapeRef = useRef<HTMLAudioElement | null>(null);
+  // Between loops: the timer that keeps the tape on the clock, and what the page asks when it is back in front (see `turnOn`).
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const checkRef = useRef<((within: number) => void) | null>(null);
+  const stopTimer = useCallback(() => {
+    if (timerRef.current !== null) clearInterval(timerRef.current);
+    timerRef.current = null;
+    checkRef.current = null;
+  }, []);
 
   const turnOff = useCallback(() => {
+    stopTimer();
     const tape = tapeRef.current;
     tapeRef.current = null;
     if (tape) {
@@ -35,7 +44,7 @@ export function useRadio(): { state: RadioState; toggle: () => void } {
       media.playbackState = 'none';
     }
     setState('off');
-  }, []);
+  }, [stopTimer]);
 
   const turnOn = useCallback(() => {
     if (tapeRef.current) return;
@@ -60,11 +69,70 @@ export function useRadio(): { state: RadioState; toggle: () => void } {
       void tape.play().catch(() => undefined);
     };
 
+    // no tape (404), a tape that ran out, a band out of reach: silence, said quietly
+    const goSilent = () => {
+      stopTimer();
+      tape.removeAttribute('src');
+      tape.load();
+      tapeRef.current = null;
+      const media = session();
+      if (media) {
+        media.metadata = null;
+        media.playbackState = 'none';
+      }
+      setState('silent');
+    };
+
+    // Between loops. A long tape comes round once an hour or more, and the tape was looked after only then, so a tape that was left since went
+    // unheard, and one that had drifted stayed off the clock. Now, every RESYNC_EVERY_MS the tape is put back on the clock (nothing is asked of the
+    // band), and every LISTEN_EVERY_MS, and when the page is back in front, the band is listened to once more the way the portal may: a second
+    // element, asked for the length only (`preload="metadata"`), the page's policy names the band for media and for nothing else. Another length
+    // is another tape, picked up on the clock; a band that has none any more is silence.
+    let looked = Date.now();
+    let probing = false;
+    const listen = (again = false) => {
+      if (probing) return;
+      probing = true;
+      looked = Date.now();
+      const probe = new Audio();
+      const done = () => {
+        probing = false;
+        clearTimeout(giveUp);
+        probe.removeAttribute('src');
+        probe.load();
+      };
+      const giveUp = setTimeout(done, 30_000); // a band that does not answer is not an answer
+      probe.preload = 'metadata';
+      probe.addEventListener('loadedmetadata', () => {
+        const another = tapeRef.current === tape && isAnotherTape(tape.duration, probe.duration);
+        done();
+        if (another) tune();
+      });
+      // An error does not say if the band has no tape or a tunnel is in the way: it is asked once more a little later, and only a second
+      // error, with the network up, puts the radio to silence. (A radio that is playing is not stopped by a blip.)
+      probe.addEventListener('error', () => {
+        const mineStill = tapeRef.current === tape && !!tape.getAttribute('src');
+        done();
+        if (!mineStill) return;
+        if (again && navigator.onLine !== false) goSilent();
+        else if (!again) setTimeout(() => listen(true), 15_000);
+      });
+      probe.src = tapeAddress(Date.now());
+    };
+    const check = (within: number) => {
+      if (tapeRef.current !== tape || tape.paused || !tape.getAttribute('src')) return;
+      rejoin(tape);
+      if (isDue(Date.now(), looked, within)) listen();
+    };
+    checkRef.current = check;
+    timerRef.current = setInterval(() => check(LISTEN_EVERY_MS), RESYNC_EVERY_MS);
+
     tape.addEventListener(
       'loadedmetadata',
       mine(() => {
         tape.currentTime = tapePositionAt(Date.now(), tape.duration);
         last = tape.currentTime;
+        looked = Date.now();
       }),
     );
     tape.addEventListener(
@@ -95,25 +163,11 @@ export function useRadio(): { state: RadioState; toggle: () => void } {
         last = now;
       }),
     );
-    // no tape (404), a tape that ran out, a band out of reach: silence, said quietly
-    tape.addEventListener(
-      'error',
-      mine(() => {
-        tape.removeAttribute('src');
-        tape.load();
-        tapeRef.current = null;
-        const media = session();
-        if (media) {
-          media.metadata = null;
-          media.playbackState = 'none';
-        }
-        setState('silent');
-      }),
-    );
+    tape.addEventListener('error', mine(goSilent));
     // the tape loops by itself, so this should not come; if a browser ends it all the same, it is asked for again, on the clock
     tape.addEventListener('ended', mine(tune));
     tune();
-  }, []);
+  }, [stopTimer]);
 
   const toggle = useCallback(() => {
     if (tapeRef.current) turnOff();
@@ -139,7 +193,8 @@ export function useRadio(): { state: RadioState; toggle: () => void } {
   useEffect(() => {
     const back = () => {
       const tape = tapeRef.current;
-      if (document.visibilityState !== 'visible' || !tape || !tape.paused || !tape.getAttribute('src')) return;
+      if (document.visibilityState !== 'visible' || !tape || !tape.getAttribute('src')) return;
+      if (!tape.paused) return checkRef.current?.(BACK_LISTEN_MS); // it kept playing while away: the clock and the band kept going too
       void tape
         .play()
         .then(() => rejoin(tape, START_DRIFT_S))
@@ -151,13 +206,14 @@ export function useRadio(): { state: RadioState; toggle: () => void } {
 
   // the page goes (the visit ends, the tab closes): the tape is put down
   useEffect(() => () => {
+    stopTimer();
     const tape = tapeRef.current;
     tapeRef.current = null;
     if (tape) {
       tape.pause();
       tape.removeAttribute('src');
     }
-  }, []);
+  }, [stopTimer]);
 
   return { state, toggle };
 }
