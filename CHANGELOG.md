@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.7.1 (2026-12-11)
+
+The radio in the head of every room keeps the tape on the clock and listens to the band while it plays, instead of only when the tape comes round. **Nothing must be set**: no change in the config, the skin contract stays `1`, the API is as it was; the page's policy is as it was.
+
 - **The radio keeps the clock and listens to the band between loops.** The tape was put back on the clock, and the band looked at, only when the tape came round, which on a long tape is once an hour or more: whoever left the radio on kept hearing a tape that had been replaced, and a tape that drifted stayed off the clock, until the mushroom was pressed twice. Now every 30 s the tape is put back on the clock if it drifted (nothing is asked of the band), and every 5 minutes, and when the page is back in front, the band is listened to once more with a second `<audio>` asked for the length only: another length is another tape, picked up on the clock; no tape any more, after a second try, is silence. Nothing is fetched or sent: the page's policy stays as it was (`media-src` names the band, `connect-src` is the room's own).
 
 ## 0.7.0 (2026-12-01)
