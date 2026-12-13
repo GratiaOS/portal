@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BAND, DRIFT_MAX_S, TAPE_URL, cameRound, driftFrom, isAnotherTape, isDue, rejoinTarget, tapeAddress, tapePositionAt } from './radio.ts';
+import { AHEAD_MIN_S, BAND, DRIFT_MAX_S, DRIFT_SEEK_S, DRIFT_SETTLED_S, NUDGE, SEEK_COST_MAX_MS, TAPE_URL, driftFrom, isAnotherTape, isDue, seekCostOf, seekTargetAt, steerFor, tapeAddress, tapePositionAt } from './radio.ts';
 
 const near = (a: number, b: number, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} is not ${b}`);
 
@@ -29,22 +29,87 @@ test('drift: the shortest way round, positive when the tape is behind', () => {
   assert.equal(driftFrom(50_000, 10, 0), 0);
 });
 
-test('the guarded re-join: near the clock it is left alone, far from it it goes where the clock says', () => {
-  assert.equal(rejoinTarget(50_000, 50.1, 100), null);
-  assert.equal(rejoinTarget(50_000, 49.8, 100), null);
-  assert.equal(rejoinTarget(50_000, 50 - DRIFT_MAX_S - 0.01, 100), 50);
-  assert.equal(rejoinTarget(50_000, 53, 100), 50);
-  assert.equal(rejoinTarget(50_000, 50.2, 100, 0.1), 50);
-  assert.equal(rejoinTarget(50_000, 50.05, 100, 0.1), null);
-  assert.equal(rejoinTarget(100, 99.9, 100), null); // across the seam, 0.2 s apart: the same second
-  assert.equal(rejoinTarget(1_000, 99.5, 100), 1); // across the seam, 1.5 s apart: put back
-  assert.equal(rejoinTarget(50_000, 10, NaN), null); // length not known: nothing to put it back on
+test('steering: inside the tolerance nothing is done; past it the tape is sped up or slowed, the right way; only a far one is a seek', () => {
+  assert.deepEqual(steerFor(0, false), { rate: 1, seek: false });
+  assert.deepEqual(steerFor(DRIFT_MAX_S, false), { rate: 1, seek: false });
+  assert.deepEqual(steerFor(-DRIFT_MAX_S, false), { rate: 1, seek: false });
+  assert.deepEqual(steerFor(DRIFT_MAX_S + 0.1, false), { rate: 1 + NUDGE, seek: false }); // behind: faster
+  assert.deepEqual(steerFor(-DRIFT_MAX_S - 0.1, false), { rate: 1 - NUDGE, seek: false }); // ahead: slower
+  assert.deepEqual(steerFor(DRIFT_SEEK_S, false), { rate: 1 + NUDGE, seek: false });
+  assert.deepEqual(steerFor(DRIFT_SEEK_S + 0.01, false), { rate: 1, seek: true });
+  assert.deepEqual(steerFor(-DRIFT_SEEK_S - 0.01, true), { rate: 1, seek: true });
+  // across the seam of the tape, 0.2 s apart is the same second; 1.5 s apart is steered
+  assert.deepEqual(steerFor(driftFrom(100, 99.9, 100), false), { rate: 1, seek: false });
+  assert.deepEqual(steerFor(driftFrom(1_000, 99.5, 100), false), { rate: 1 + NUDGE, seek: false });
+  assert.deepEqual(steerFor(driftFrom(50_000, 10, NaN), false), { rate: 1, seek: false }); // length not known: nothing to steer
 });
 
-test('a tape has come round when its time went back by more than a jitter', () => {
-  assert.equal(cameRound(99.9, 0.1), true);
-  assert.equal(cameRound(10, 9.8), false);
-  assert.equal(cameRound(10, 11), false);
+test('steering: a tape being steered is let go at the settled edge, not at the one it was caught at', () => {
+  assert.deepEqual(steerFor(0.2, true), { rate: 1 + NUDGE, seek: false }); // still steering: 0.2 is above the settled edge
+  assert.deepEqual(steerFor(DRIFT_SETTLED_S, true), { rate: 1, seek: false });
+  assert.deepEqual(steerFor(0.2, false), { rate: 1, seek: false }); // not steering: 0.2 is inside the tolerance
+  assert.deepEqual(steerFor(-0.2, true), { rate: 1 - NUDGE, seek: false });
+  assert.deepEqual(steerFor(-DRIFT_SETTLED_S, true), { rate: 1, seek: false });
+});
+
+test('steering: a tape that is behind is not sped up while little is loaded ahead, but one that is ahead is always slowed', () => {
+  assert.deepEqual(steerFor(0.8, false, 1), { rate: 1, seek: false }); // thin buffer: wait for it to fill
+  assert.deepEqual(steerFor(0.8, true, AHEAD_MIN_S - 0.01), { rate: 1, seek: false }); // already steering: back to normal speed
+  assert.deepEqual(steerFor(0.8, false, AHEAD_MIN_S), { rate: 1 + NUDGE, seek: false });
+  assert.deepEqual(steerFor(-0.8, false, 0), { rate: 1 - NUDGE, seek: false });
+  assert.deepEqual(steerFor(DRIFT_SEEK_S + 1, false, 0), { rate: 1, seek: true }); // far: a seek, whatever is loaded
+});
+
+// the pace of `timeupdate`, simulated: the clock goes on, and the tape with it at its rate
+const run = (behind: number, steps: number) => {
+  const length = 3042;
+  let now = 1_794_666_000_000;
+  let position = tapePositionAt(now, length) - behind;
+  let rate = 1;
+  let seeks = 0;
+  for (let i = 0; i < steps; i += 1) {
+    const s = steerFor(driftFrom(now, position, length), rate !== 1);
+    if (s.seek) {
+      seeks += 1;
+      position = tapePositionAt(now, length);
+    }
+    rate = s.rate;
+    now += 250;
+    position += 0.25 * rate;
+  }
+  return { seeks, rate, drift: driftFrom(now, position, length) };
+};
+
+test('steering closes the startup delay that used to cut the sound at 30 s, without a seek, and settles', () => {
+  const r = run(0.45, 600);
+  assert.equal(r.seeks, 0);
+  assert.equal(r.rate, 1);
+  assert.ok(Math.abs(r.drift) <= DRIFT_SETTLED_S + 1e-9);
+});
+
+test('a tape ahead of the clock is slowed into it without a seek', () => {
+  const r = run(-0.6, 600);
+  assert.equal(r.seeks, 0);
+  assert.equal(r.rate, 1);
+  assert.ok(Math.abs(r.drift) <= DRIFT_SETTLED_S + 1e-9);
+});
+
+test('a tape that stalled for a while is put back on the clock once, and then left alone', () => {
+  const r = run(12, 120);
+  assert.equal(r.seeks, 1);
+  assert.equal(r.rate, 1);
+});
+
+test('a seek lands where the clock will be when it is heard: its cost is added, capped, and never negative', () => {
+  assert.equal(seekTargetAt(50_000, 0, 100), 50);
+  near(seekTargetAt(50_000, 2_000, 100), 52);
+  near(seekTargetAt(50_000, 60_000, 100), 50 + SEEK_COST_MAX_MS / 1000); // a long stall is not counted past the cap
+  assert.equal(seekTargetAt(50_000, -5_000, 100), 50);
+  near(seekTargetAt(98_000, 4_000, 100), 2); // across the seam it still lands inside the tape
+  assert.equal(seekTargetAt(50_000, 1_000, NaN), 0); // length not known: nothing to land on
+  assert.equal(seekCostOf(10_000, 11_800), 1_800);
+  assert.equal(seekCostOf(10_000, 90_000), SEEK_COST_MAX_MS);
+  assert.equal(seekCostOf(10_000, 5_000), 0); // the clock was set back
 });
 
 test('a new address on every load, on the band and nowhere else', () => {

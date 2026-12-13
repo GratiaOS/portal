@@ -2,7 +2,7 @@
 // screen off (Media Session, no Web Audio). It starts only from the press of the mushroom, never by itself. Nothing is sent to anyone and nothing is
 // kept: not that someone listened, not for how long. The element is made on the press and let go of when it is switched off, or when the page goes.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BACK_LISTEN_MS, DRIFT_MAX_S, LISTEN_EVERY_MS, RESYNC_EVERY_MS, START_DRIFT_S, cameRound, isAnotherTape, isDue, rejoinTarget, tapeAddress, tapePositionAt } from './radio.ts';
+import { BACK_LISTEN_MS, LISTEN_EVERY_MS, RESYNC_EVERY_MS, isAnotherTape, isDue, seekCostOf, seekTargetAt, steerFor, driftFrom, tapeAddress } from './radio.ts';
 
 /** `off` (the tape is not playing), `tuning` (waiting for the first sound), `on`, or `silent` (no tape on the band, or it could not be heard). */
 export type RadioState = 'off' | 'tuning' | 'on' | 'silent';
@@ -10,9 +10,13 @@ export type RadioState = 'off' | 'tuning' | 'on' | 'silent';
 /** What the lock screen of a phone says of it: a name, and nothing of what is playing. */
 const MEDIA_TITLE = 'Amigo FM';
 
-const rejoin = (tape: HTMLAudioElement, tolerance = DRIFT_MAX_S) => {
-  const target = rejoinTarget(Date.now(), tape.currentTime, tape.duration, tolerance);
-  if (target !== null) tape.currentTime = target;
+/** How many seconds of the tape are loaded in front of the playhead. */
+const loadedAhead = (tape: HTMLAudioElement): number => {
+  const at = tape.currentTime;
+  for (let i = 0; i < tape.buffered.length; i += 1) {
+    if (tape.buffered.start(i) <= at && at <= tape.buffered.end(i)) return tape.buffered.end(i) - at;
+  }
+  return 0;
 };
 
 const session = (): MediaSession | undefined => (typeof navigator !== 'undefined' && 'mediaSession' in navigator ? navigator.mediaSession : undefined);
@@ -50,7 +54,7 @@ export function useRadio(): { state: RadioState; toggle: () => void } {
     if (tapeRef.current) return;
     const tape = new Audio();
     tape.preload = 'auto';
-    tape.loop = true; // native, and the clock puts it back when it has come round
+    tape.loop = true; // native; `steer` keeps it on the clock
     tape.setAttribute('playsinline', '');
     tapeRef.current = tape;
     setState('tuning');
@@ -60,11 +64,28 @@ export function useRadio(): { state: RadioState; toggle: () => void } {
       if (tapeRef.current === tape && tape.getAttribute('src')) then();
     };
 
-    let last = 0;
-    let first = true;
+    // when the last seek began (0 when none is under way) and how long the last one took to be heard: the next lands that far ahead
+    let seekFrom = 0;
+    let seekCost = 0;
+    const seekToClock = () => {
+      const now = Date.now();
+      seekFrom = now;
+      tape.currentTime = seekTargetAt(now, seekCost, tape.duration);
+    };
+
+    // The tape is kept on the clock here, on every `timeupdate`. A seek is a gap in the sound, so a small drift (the sound starts a few tenths
+    // after the clock was read) is closed by speed, and only a far one (the page was away, the connection stalled) by one seek. Nothing is done
+    // while the tape is buffering or seeking: it has no sound to move, and a seek there would be a second gap on top of the first.
+    const steer = () => {
+      if (tape.paused || tape.seeking || tape.readyState < HTMLMediaElement.HAVE_FUTURE_DATA || !tape.getAttribute('src')) return;
+      const { rate, seek } = steerFor(driftFrom(Date.now(), tape.currentTime, tape.duration), tape.playbackRate !== 1, loadedAhead(tape));
+      if (seek) seekToClock();
+      if (tape.playbackRate !== rate) tape.playbackRate = rate;
+    };
+
     const tune = () => {
-      first = true;
       tape.loop = true;
+      tape.playbackRate = 1;
       tape.src = tapeAddress(Date.now()); // a new address on every load: the browser keeps the bytes of one
       void tape.play().catch(() => undefined);
     };
@@ -83,9 +104,9 @@ export function useRadio(): { state: RadioState; toggle: () => void } {
       setState('silent');
     };
 
-    // Between loops. A long tape comes round once an hour or more, and the tape was looked after only then, so a tape that was left since went
-    // unheard, and one that had drifted stayed off the clock. Now, every RESYNC_EVERY_MS the tape is put back on the clock (nothing is asked of the
-    // band), and every LISTEN_EVERY_MS, and when the page is back in front, the band is listened to once more the way the portal may: a second
+    // Between loops. A long tape comes round once an hour or more, and the band was looked at only then, so a tape that was left since went
+    // unheard. Now, every RESYNC_EVERY_MS the band is considered (nothing is asked of it unless a listen is due), and every LISTEN_EVERY_MS, and
+    // when the page is back in front, the band is listened to once more the way the portal may: a second
     // element, asked for the length only (`preload="metadata"`), the page's policy names the band for media and for nothing else. Another length
     // is another tape, picked up on the clock; a band that has none any more is silence.
     let looked = Date.now();
@@ -121,7 +142,7 @@ export function useRadio(): { state: RadioState; toggle: () => void } {
     };
     const check = (within: number) => {
       if (tapeRef.current !== tape || tape.paused || !tape.getAttribute('src')) return;
-      rejoin(tape);
+      steer();
       if (isDue(Date.now(), looked, within)) listen();
     };
     checkRef.current = check;
@@ -130,19 +151,32 @@ export function useRadio(): { state: RadioState; toggle: () => void } {
     tape.addEventListener(
       'loadedmetadata',
       mine(() => {
-        tape.currentTime = tapePositionAt(Date.now(), tape.duration);
-        last = tape.currentTime;
+        seekToClock();
         looked = Date.now();
+      }),
+    );
+    // A tape that stops (it ran dry, or it was paused) goes back to its normal speed: it must not start again faster than it should with
+    // little loaded, before `steer` has had a look (the next `timeupdate`).
+    for (const stopped of ['waiting', 'pause']) {
+      tape.addEventListener(
+        stopped,
+        mine(() => {
+          if (tape.playbackRate !== 1) tape.playbackRate = 1;
+        }),
+      );
+    }
+    // A seek is over once the sound is there: that is what it cost.
+    tape.addEventListener(
+      'seeked',
+      mine(() => {
+        if (seekFrom) seekCost = seekCostOf(seekFrom, Date.now());
+        seekFrom = 0;
       }),
     );
     tape.addEventListener(
       'playing',
       mine(() => {
         setState('on');
-        if (first) {
-          first = false;
-          rejoin(tape, START_DRIFT_S);
-        }
         const media = session();
         if (media) {
           media.metadata = new MediaMetadata({ title: MEDIA_TITLE });
@@ -157,11 +191,7 @@ export function useRadio(): { state: RadioState; toggle: () => void } {
     );
     tape.addEventListener(
       'timeupdate',
-      mine(() => {
-        const now = tape.currentTime;
-        if (cameRound(last, now)) rejoin(tape);
-        last = now;
-      }),
+      mine(steer),
     );
     tape.addEventListener('error', mine(goSilent));
     // the tape loops by itself, so this should not come; if a browser ends it all the same, it is asked for again, on the clock
@@ -198,7 +228,6 @@ export function useRadio(): { state: RadioState; toggle: () => void } {
       void tape
         .play()
         .then(() => {
-          rejoin(tape, START_DRIFT_S);
           checkRef.current?.(BACK_LISTEN_MS); // the band may have changed while the page was away
         })
         .catch(() => undefined);
