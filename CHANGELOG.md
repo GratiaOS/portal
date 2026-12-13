@@ -4,6 +4,12 @@
 
 Nothing yet.
 
+## 0.7.2 (2026-12-13)
+
+The radio keeps the tape on the clock by speed, and a seek is the last resort. **Nothing must be set**: no change in the config, the skin contract stays `1`, the API is as it was; the page's policy is as it was.
+
+- **The radio no longer cuts the sound to keep the clock** ([#114](https://github.com/GratiaOS/portal/pull/114)). Every 30 s the tape was put back on the clock with a seek whenever it was 0.35 s off; the sound starts a few tenths after the clock is read, so the first resync, about 30 s in, found 0.45 s and cut it, and on a slow connection a seek is a longer gap. Now the tape is steered on every `timeupdate`: up to 0.35 s nothing is done; past it the tape plays 4% faster or slower (pitch kept) until it is within 0.1 s; only past 3 s is it a seek, never while it is buffering, and not again for 10 s after one. A tape that is behind is not sped up with less than 3 s loaded; a seek lands where the clock will be once it is heard; a tape that stops goes back to normal speed. The 30 s timer only listens to the band. The same numbers as the same radio at Amigo FM (🗿 trace in `ui/src/lib/radio.ts`).
+
 ## 0.7.1 (2026-12-11)
 
 The radio in the head of every room keeps the tape on the clock and listens to the band while it plays, instead of only when the tape comes round. **Nothing must be set**: no change in the config, the skin contract stays `1`, the API is as it was; the page's policy is as it was.
