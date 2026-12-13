@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { AHEAD_MIN_S, BAND, DRIFT_MAX_S, DRIFT_SEEK_S, DRIFT_SETTLED_S, NUDGE, SEEK_COST_MAX_MS, TAPE_URL, driftFrom, isAnotherTape, isDue, seekCostOf, seekTargetAt, steerFor, tapeAddress, tapePositionAt } from './radio.ts';
+import { AHEAD_MIN_S, SEEK_REST_MS, BAND, DRIFT_MAX_S, DRIFT_SEEK_S, DRIFT_SETTLED_S, NUDGE, SEEK_COST_MAX_MS, TAPE_URL, driftFrom, isAnotherTape, isDue, seekCostOf, seekTargetAt, steerFor, tapeAddress, tapePositionAt } from './radio.ts';
 
 const near = (a: number, b: number, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} is not ${b}`);
 
@@ -98,6 +98,14 @@ test('a tape that stalled for a while is put back on the clock once, and then le
   const r = run(12, 120);
   assert.equal(r.seeks, 1);
   assert.equal(r.rate, 1);
+});
+
+test('just after a seek a far drift is steered by speed, not sought again; once the rest is over it is a seek', () => {
+  assert.deepEqual(steerFor(DRIFT_SEEK_S + 2, false, Number.POSITIVE_INFINITY, false), { rate: 1 + NUDGE, seek: false });
+  assert.deepEqual(steerFor(-DRIFT_SEEK_S - 2, false, Number.POSITIVE_INFINITY, false), { rate: 1 - NUDGE, seek: false });
+  assert.deepEqual(steerFor(DRIFT_SEEK_S + 2, false, 0, false), { rate: 1, seek: false }); // thin buffer: still no gap
+  assert.deepEqual(steerFor(DRIFT_SEEK_S + 2, false, Number.POSITIVE_INFINITY, true), { rate: 1, seek: true });
+  assert.ok(SEEK_REST_MS > 0);
 });
 
 test('a seek lands where the clock will be when it is heard: its cost is added, capped, and never negative', () => {

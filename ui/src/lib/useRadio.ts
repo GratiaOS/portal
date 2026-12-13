@@ -2,7 +2,7 @@
 // screen off (Media Session, no Web Audio). It starts only from the press of the mushroom, never by itself. Nothing is sent to anyone and nothing is
 // kept: not that someone listened, not for how long. The element is made on the press and let go of when it is switched off, or when the page goes.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BACK_LISTEN_MS, LISTEN_EVERY_MS, RESYNC_EVERY_MS, isAnotherTape, isDue, seekCostOf, seekTargetAt, steerFor, driftFrom, tapeAddress } from './radio.ts';
+import { BACK_LISTEN_MS, LISTEN_EVERY_MS, RESYNC_EVERY_MS, isAnotherTape, isDue, SEEK_REST_MS, seekCostOf, seekTargetAt, steerFor, driftFrom, tapeAddress } from './radio.ts';
 
 /** `off` (the tape is not playing), `tuning` (waiting for the first sound), `on`, or `silent` (no tape on the band, or it could not be heard). */
 export type RadioState = 'off' | 'tuning' | 'on' | 'silent';
@@ -67,6 +67,7 @@ export function useRadio(): { state: RadioState; toggle: () => void } {
     // when the last seek began (0 when none is under way) and how long the last one took to be heard: the next lands that far ahead
     let seekFrom = 0;
     let seekCost = 0;
+    let seekedAt = 0; // when the last seek was heard
     const seekToClock = () => {
       const now = Date.now();
       seekFrom = now;
@@ -78,7 +79,7 @@ export function useRadio(): { state: RadioState; toggle: () => void } {
     // while the tape is buffering or seeking: it has no sound to move, and a seek there would be a second gap on top of the first.
     const steer = () => {
       if (tape.paused || tape.seeking || tape.readyState < HTMLMediaElement.HAVE_FUTURE_DATA || !tape.getAttribute('src')) return;
-      const { rate, seek } = steerFor(driftFrom(Date.now(), tape.currentTime, tape.duration), tape.playbackRate !== 1, loadedAhead(tape));
+      const { rate, seek } = steerFor(driftFrom(Date.now(), tape.currentTime, tape.duration), tape.playbackRate !== 1, loadedAhead(tape), isDue(Date.now(), seekedAt, SEEK_REST_MS));
       if (seek) seekToClock();
       if (tape.playbackRate !== rate) tape.playbackRate = rate;
     };
@@ -171,6 +172,7 @@ export function useRadio(): { state: RadioState; toggle: () => void } {
       mine(() => {
         if (seekFrom) seekCost = seekCostOf(seekFrom, Date.now());
         seekFrom = 0;
+        seekedAt = Date.now();
       }),
     );
     tape.addEventListener(

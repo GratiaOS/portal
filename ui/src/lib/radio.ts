@@ -29,6 +29,8 @@ export const NUDGE = 0.04;
 export const AHEAD_MIN_S = 3;
 /** The longest a seek is counted to have cost, in ms: the next one lands that far ahead of the clock, and no further. */
 export const SEEK_COST_MAX_MS = 5_000;
+/** After a seek is heard, no other is made for this long (ms): a connection slower than the cost cap lets would otherwise seek again and again, each a gap. Meanwhile it is steered by speed. */
+export const SEEK_REST_MS = 10_000;
 /** Between loops (a long tape comes round once an hour or more), every this long the band is looked at (`useRadio.ts`). The clock is kept by `steerFor`, on every `timeupdate`. */
 export const RESYNC_EVERY_MS = 30_000;
 /** And every this long, and when the page is back in front, the band is listened to once more (see `useRadio.ts`): is the tape still there, and is it the same one. */
@@ -72,11 +74,11 @@ export function isAnotherTape(playing: number, heard: number): boolean {
 /**
  * What to do about a drift (`driftFrom`: positive when the tape is behind). A small one is closed by playing a little faster or slower, which
  * makes no gap; only a large one is a seek, and a seek is a gap. `steering` is whether the tape is already off its normal speed, so that the
- * edge it is let go at is not the one it was caught at. `ahead` is how many seconds are loaded in front of the playhead.
+ * edge it is let go at is not the one it was caught at. `ahead` is how many seconds are loaded in front of the playhead. When a seek was just made (`maySeek` false) a far drift is steered by speed like a near one, never sought again.
  */
-export function steerFor(drift: number, steering: boolean, ahead = Number.POSITIVE_INFINITY): { rate: number; seek: boolean } {
+export function steerFor(drift: number, steering: boolean, ahead = Number.POSITIVE_INFINITY, maySeek = true): { rate: number; seek: boolean } {
   const off = Math.abs(drift);
-  if (off > DRIFT_SEEK_S) return { rate: 1, seek: true };
+  if (off > DRIFT_SEEK_S && maySeek) return { rate: 1, seek: true };
   if (off <= (steering ? DRIFT_SETTLED_S : DRIFT_MAX_S)) return { rate: 1, seek: false };
   // Playing faster eats what is loaded ahead: with less than AHEAD_MIN_S of it the tape would run dry (a gap) before it caught up.
   // Playing slower is always safe.
