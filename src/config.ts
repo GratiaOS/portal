@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { ALIAS_PATTERN, CONVERSATION_ID_PATTERN, PARTICIPANT_KINDS, isSign, participantId } from './domain.js';
+import { ALIAS_PATTERN, CONVERSATION_ID_PATTERN, PARTICIPANT_KINDS, isAllowedSign, participantId } from './domain.js';
+import { MAX_EMOJI_VERSION } from './sign-vocabulary.js';
 import { FREQ_PATTERN, parseFade } from './drops.js';
 import { DEFAULT_RETENTION } from './store.js';
 import type { ConversationInput, ParticipantInput, Retention } from './store.js';
@@ -366,7 +367,7 @@ export function parseConfig(raw: unknown, baseDir: string = process.cwd()): Room
     }
     if (entry.locale !== undefined && typeof entry.locale !== 'string') throw new ConfigError(`${who}: locale must be a string`);
     if (entry.sign !== undefined && kind !== 'human') throw new ConfigError(`${who} must not have a sign: a sign is for the people in the room`);
-    if (entry.sign !== undefined && !isSign(entry.sign)) throw new ConfigError(`${who}: sign must be one emoji, such as "🦁"`);
+    if (entry.sign !== undefined && !isAllowedSign(entry.sign)) throw new ConfigError(`${who}: sign must be one emoji of Unicode Emoji ${MAX_EMOJI_VERSION} or older, such as "🦁"`);
     if (entry.capabilities !== undefined && !(Array.isArray(entry.capabilities) && entry.capabilities.every((c) => typeof c === 'string'))) {
       throw new ConfigError(`${who}: capabilities must be a list of strings`);
     }

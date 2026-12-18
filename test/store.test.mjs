@@ -159,9 +159,9 @@ test('a sign: the given one shows until a person chooses theirs; only the curren
   assert.equal(store.getParticipant('human:quartz').sign, '💠'); // given
   assert.equal(store.getParticipant('human:forge').sign, undefined); // none given, none shown
 
-  assert.equal(store.setSign('human:quartz', '🫁').sign, '🫁'); // chosen
+  assert.equal(store.setSign('human:quartz', '🎲').sign, '🎲'); // chosen
   store.syncParticipants([{ kind: 'human', alias: 'Quartz', sign: '🔩' }]); // a restart with another given sign
-  assert.equal(store.getParticipant('human:quartz').sign, '🫁'); // what he chose stays
+  assert.equal(store.getParticipant('human:quartz').sign, '🎲'); // what he chose stays
   assert.equal(store.setSign('human:quartz', null).sign, '🔩'); // let go: the given one shows again
   assert.equal(store.setSign('human:forge', '🇷🇴').sign, '🇷🇴'); // a flag is one sign
   store.close();
@@ -182,7 +182,9 @@ test('a sign that is not one emoji is refused, given or chosen', (home) => {
   refuses('invalid', () => store.syncParticipants([{ kind: 'companion', alias: 'Nova', sign: '✨' }]));
   refuses('not_found', () => store.setSign('companion:nova', '✨'));
   assert.equal(store.getParticipant('companion:nova').sign, undefined);
-  for (const good of ['🦁', '🫁', '👩🏽‍💻', '❤️', '🏳️‍🌈']) assert.equal(store.setSign('human:quartz', good).sign, good);
+  for (const good of ['🦁', '🎲', '👩🏽‍💻', '❤️', '🏳️‍🌈']) assert.equal(store.setSign('human:quartz', good).sign, good);
+  // one emoji, but newer than Emoji 11.0: some phones would draw a square (test/sign-vocabulary.test.mjs)
+  for (const newer of ['🫁', '🪞']) refuses('invalid', () => store.setSign('human:quartz', newer));
 });
 
 test('a turn keeps who was mentioned', (home) => {

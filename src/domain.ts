@@ -14,6 +14,7 @@
  */
 
 import type { RoomKind } from './authority.js';
+import { isInSignVocabulary } from './sign-vocabulary.js';
 
 /**
  * `service` is for local helpers; `companion` is a participant that thinks, like Nova; `guest` is a visitor made while the portal runs, never by the
@@ -45,6 +46,15 @@ export function isSign(value: unknown): value is string {
   if (typeof value !== 'string' || !value || value.length > 32) return false;
   if ([...GRAPHEMES.segment(value)].length !== 1) return false;
   return /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(value) && !/[\p{L}\p{N}\s]/u.test(value);
+}
+
+/**
+ * What a person may be given or may choose as a sign: one emoji (`isSign`) that is also in Unicode Emoji 11.0 or older, as a ceiling of
+ * compatibility (phones of that time and after draw it; not a promise for every old phone). It is for writing a sign: a sign already kept is read as it is, and a
+ * sigil (a seal from Amigo, whose own set has newer emoji) stays on `isSign`. The ceiling is in src/sign-vocabulary.ts.
+ */
+export function isAllowedSign(value: unknown): value is string {
+  return isSign(value) && isInSignVocabulary(value);
 }
 
 /** The vocabulary of M3's messages. Only `private` and `public` mean something yet; `sealed` is kept for encryption at rest. */

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Nothing yet.
+- **A sign is an emoji of Unicode Emoji 11.0 or older.** A person who chose a newer one (🪞, 🫨) was a square on phones from before it. 11.0 is a ceiling of compatibility, not a promise that every old phone draws every glyph.  The room, the config and the page ask one list, generated from Unicode's own `emoji-test.txt` (`scripts/gen-sign-vocabulary.mjs`, `src/sign-vocabulary.ts`), and compare the whole sequence, variation selector and all. **What must be set**: nothing, unless a `sign` in your config is newer than 11.0, which is now refused at the start and says so. A sign already kept is read as it is and is not taken back, and the sigil of a drop (the seals of Amigo, whose own set has newer ones) is not under this ceiling. Raising it is a decision: change the version in the script and run it.
 
 ## 0.7.2 (2026-12-13)
 

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { ALIAS_PATTERN, CONVERSATION_ID_PATTERN, GAP_REASONS, MAX_TEXT_LENGTH, PARTICIPANT_KINDS, RoomError, VISIBILITIES, isSign, participantId } from './domain.js';
+import { ALIAS_PATTERN, CONVERSATION_ID_PATTERN, GAP_REASONS, MAX_TEXT_LENGTH, PARTICIPANT_KINDS, RoomError, VISIBILITIES, isAllowedSign, participantId } from './domain.js';
+import { MAX_EMOJI_VERSION } from './sign-vocabulary.js';
 import type { Binding, RoomKind } from './authority.js';
 import type { Conversation, ConversationStatus, GapReason, KnowledgeGap, Participant, ParticipantKind, Turn, Visibility } from './domain.js';
 import { mayKnow } from './access.js';
@@ -286,7 +287,7 @@ export class RoomStore {
         const taken = this.one('SELECT id FROM participants WHERE alias = ?', input.alias) as { id: string } | undefined;
         if (taken && taken.id !== id) throw new RoomError('invalid', `alias "${input.alias}" already belongs to ${taken.id}`);
         if (input.sign !== undefined && input.kind !== 'human') throw new RoomError('invalid', `"${input.alias}" is not a person: a sign is for the people in the room`);
-        if (input.sign !== undefined && !isSign(input.sign)) throw new RoomError('invalid', `the sign of "${input.alias}" must be one emoji`);
+        if (input.sign !== undefined && !isAllowedSign(input.sign)) throw new RoomError('invalid', `the sign of "${input.alias}" must be one emoji, from Emoji ${MAX_EMOJI_VERSION} or older`);
         this.db.run(upsert, id, input.kind, input.alias, input.locale ?? null, JSON.stringify(input.capabilities ?? []), input.sign ?? null, at);
       }
     });
@@ -503,7 +504,7 @@ export class RoomStore {
 
   /** A person's own sign, one emoji; `null` lets it go, and the given one shows again. Only the new one is kept. */
   setSign(participantId: string, sign: string | null): Participant {
-    if (sign !== null && !isSign(sign)) throw new RoomError('invalid', 'a sign is one emoji');
+    if (sign !== null && !isAllowedSign(sign)) throw new RoomError('invalid', `a sign is one emoji, from Emoji ${MAX_EMOJI_VERSION} or older`);
     const { changes } = this.db.run("UPDATE participants SET sign = ? WHERE id = ? AND kind = 'human'", sign, participantId);
     if (!changes) throw new RoomError('not_found', `no person "${participantId}"`);
     return this.getParticipant(participantId) as Participant;

@@ -9,7 +9,7 @@ Everything under `/api` except `health` (and `guest`, the door for visitors, and
 | `POST /api/guest` | no token, only when the config has `guests`: a visitor is given `{ token, participant, room, expiresAt }`; limited by how many at once (`503`) and per address (`429`) |
 | `POST /api/guest/leave` | a visitor ends their own time at once |
 | `GET /api/me` | who the token says you are |
-| `POST /api/me/sign` | the sign after your name (one emoji), or none |
+| `POST /api/me/sign` | the sign after your name (one emoji of Unicode Emoji 11.0 or older, `400` otherwise), or none |
 | `GET /api/hints` | what the box where people write may say: the companion's name and examples (a visitor gets their companion's, never the team's) |
 | `GET /api/skins` | the looks the portal offers from its folder |
 | `GET /api/rooms` | `{ rooms }` (a visitor is told of their room and no other) |

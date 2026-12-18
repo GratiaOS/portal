@@ -127,6 +127,7 @@ export type Strings = {
   signKept: (sign: string) => string;
   signLetGoDone: string;
   signNotOne: string;
+  signTooNew: string;
   signConfirm: string;
   signPlotTwist: (why: string) => string;
 };
@@ -228,6 +229,7 @@ const ro: Strings = {
   signKept: (sign) => `Bate palma! Acum ești ${sign}`,
   signLetGoDone: 'Gata, fără semn de-al tău',
   signNotOne: 'Plot twist: un singur emoji, te rog.',
+  signTooNew: 'Unul prea nou: unele telefoane l-ar vedea ca pe un pătrat. Alege unul mai vechi.',
   signConfirm: 'Păstrează',
   signPlotTwist: (why) => `Plot twist: semnul n-a plecat${why ? ` (${why})` : ''}. Încearcă iar.`,
 };
@@ -329,6 +331,7 @@ const en: Strings = {
   signKept: (sign) => `High five! You are ${sign} now`,
   signLetGoDone: 'Done, no sign of your own',
   signNotOne: 'Plot twist: one emoji, please.',
+  signTooNew: 'That one is too new: some phones would show a square. Pick an older one.',
   signConfirm: 'Keep',
   signPlotTwist: (why) => `Plot twist: the sign did not go${why ? ` (${why})` : ''}. Try again.`,
 };
@@ -430,6 +433,7 @@ const es: Strings = {
   signKept: (sign) => `¡Choca esos cinco! Ahora eres ${sign}`,
   signLetGoDone: 'Listo, sin signo propio',
   signNotOne: 'Giro inesperado: un solo emoji, por favor.',
+  signTooNew: 'Ese es demasiado nuevo: algunos móviles mostrarían un cuadrado. Elige uno más antiguo.',
   signConfirm: 'Guardar',
   signPlotTwist: (why) => `Giro inesperado: el signo no salió${why ? ` (${why})` : ''}. Inténtalo de nuevo.`,
 };
