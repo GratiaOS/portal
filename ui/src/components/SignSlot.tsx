@@ -12,7 +12,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { KeyboardEvent } from 'react';
-import { OWN_MAX, TAKE_AFTER_MS, addOwnSign, ownSigns, signFrom, stepSign, tilesOf } from '../lib/sign.ts';
+import { OWN_MAX, TAKE_AFTER_MS, addOwnSign, isSign, ownSigns, signFrom, stepSign, tilesOf } from '../lib/sign.ts';
 import type { Strings } from '../lib/strings.ts';
 
 const DEFAULT_COLUMNS = 4;
@@ -112,7 +112,7 @@ export default function SignSlot({ name, current, onChoose, t }: { name: string;
   const addOne = (typed: string = added) => {
     clearTimeout(typing.current);
     const sign = signFrom(typed);
-    if (!sign) return setSaid(t.signNotOne);
+    if (!sign) return setSaid(isSign(typed.trim()) ? t.signTooNew : t.signNotOne);
     setOwn(addOwnSign(sign));
     setAdded('');
     setAdding(false);

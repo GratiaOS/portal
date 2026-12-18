@@ -290,12 +290,12 @@ test('a person sets their own sign, everyone hears it live, and only theirs: the
       await stream.waitFor((t) => t.includes('event: hello'));
 
       const put = (call, body) => call('/api/me/sign', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      const set = await put(quartz, { sign: '🫁', participantId: 'human:forge' }); // a body that names another is not heard
+      const set = await put(quartz, { sign: '🎲', participantId: 'human:forge' }); // a body that names another is not heard
       assert.equal(set.status, 200);
-      assert.equal((await set.json()).participant.sign, '🫁');
-      await stream.waitFor((t) => /event: participant\ndata: \{"id":"human:quartz"[^\n]*"sign":"🫁"/.test(t));
+      assert.equal((await set.json()).participant.sign, '🎲');
+      await stream.waitFor((t) => /event: participant\ndata: \{"id":"human:quartz"[^\n]*"sign":"🎲"/.test(t));
       assert.equal((await (await forge('/api/me')).json()).sign, undefined); // Forge's is untouched
-      assert.equal((await (await quartz('/api/me')).json()).sign, '🫁');
+      assert.equal((await (await quartz('/api/me')).json()).sign, '🎲');
 
       assert.equal((await put(quartz, { sign: null })).status, 200); // let go
       assert.equal((await (await quartz('/api/me')).json()).sign, undefined);
@@ -310,7 +310,7 @@ test('a sign changed many times in a minute is slowed down, for that person only
   within({
     async run({ quartz, forge }) {
       const put = (call, sign) => call('/api/me/sign', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sign }) });
-      for (const sign of ['🦁', '🫁', '🧭', '🐸', '🌱', '☀️']) assert.equal((await put(quartz, sign)).status, 200);
+      for (const sign of ['🦁', '🎲', '🧭', '🐸', '🌱', '☀️']) assert.equal((await put(quartz, sign)).status, 200);
       const refused = await put(quartz, '🌙');
       assert.equal(refused.status, 429);
       assert.ok(Number(refused.headers.get('retry-after')) > 0);

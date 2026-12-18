@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { OWN_MAX, SIGNS, TAKE_AFTER_MS, addOwnSign, isSign, ownSigns, signFrom, stepSign, tilesOf } from './sign.ts';
+import { OWN_MAX, SIGNS, TAKE_AFTER_MS, addOwnSign, isAllowedSign, isSign, ownSigns, signFrom, stepSign, tilesOf } from './sign.ts';
 
 const memory = () => {
   const kept = new Map<string, string>();
@@ -16,6 +16,23 @@ test('the set: creatures and weather, each one emoji, none of the protocol, whic
 test('a sign is one emoji: the same test as the portal makes', () => {
   for (const good of ['🎭', '🧙‍♂️', '👩🏽‍💻', '❤️', '🏳️‍🌈', '🇷🇴']) assert.equal(isSign(good), true, good);
   for (const bad of ['', 'lion', '🦁🦁', '🦁 ', '1️⃣', 'a🦁']) assert.equal(isSign(bad), false, bad);
+});
+
+test('a sign is one the room takes: Emoji 11.0 or older, from the same list as the room (src/sign-vocabulary.ts)', () => {
+  for (const sign of SIGNS) assert.ok(isAllowedSign(sign), sign);
+  for (const good of ['☯️', '🎲', '🚪', '🛹', '🧚', '👩🏽‍💻', '🇷🇴']) assert.equal(isAllowedSign(good), true, good);
+  for (const newer of ['🪞', '🪇', '🫨']) {
+    assert.equal(isSign(newer), true, `${newer} is one emoji`);
+    assert.equal(isAllowedSign(newer), false, newer);
+    assert.equal(signFrom(` ${newer} `), undefined, newer);
+  }
+  assert.equal(signFrom(' 🎲 '), '🎲');
+});
+
+test('what is already kept is read, not taken back: an own sign from after 11.0 stays in the grid', () => {
+  const storage = memory();
+  storage.setItem('portal.signs', JSON.stringify(['🪞', '🎭']));
+  assert.deepEqual(ownSigns(storage), ['🪞', '🎭']);
 });
 
 test('your own signs come first, each once; a new one goes to the front, and the oldest beyond the limit goes', () => {

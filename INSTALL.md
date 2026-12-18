@@ -31,6 +31,9 @@ In `portal.local.json`:
 - `participants`: the people (`human`) and the companion (`companion`), by alias. A person may be given a `sign`, one emoji
   written after their name (`"sign": "🦁"`); each one can change their own in the page, and the one given shows again when they
   let theirs go.
+  A sign is an emoji of Unicode Emoji 11.0 (2018) or older, so that it is drawn, and not a square, on every phone in the room;
+  a newer one is refused (`sign must be one emoji of Unicode Emoji 11.0 or older`). The list is `src/sign-vocabulary.ts`,
+  generated from Unicode's `emoji-test.txt` by `node scripts/gen-sign-vocabulary.mjs`.
 - `rooms`: the rooms, each an `id` (a slug) and a `title`.
 - `"staticDir": "ui/dist"`, so the portal serves its page next to its API.
 - `dbPath`: where the database file lives (`data/portal.db`).
