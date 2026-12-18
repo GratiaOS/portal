@@ -29,10 +29,14 @@ test('a sign is one the room takes: Emoji 11.0 or older, from the same list as t
   assert.equal(signFrom(' 🎲 '), '🎲');
 });
 
-test('what is already kept is read, not taken back: an own sign from after 11.0 stays in the grid', () => {
+test('what is already kept is read, not taken back; but a tile the room would refuse is not offered', () => {
   const storage = memory();
   storage.setItem('portal.signs', JSON.stringify(['🪞', '🎭']));
   assert.deepEqual(ownSigns(storage), ['🪞', '🎭']);
+  const tiles = tilesOf(ownSigns(storage));
+  assert.equal(tiles.includes('🪞'), false);
+  assert.equal(tiles[0], '🎭');
+  assert.equal(storage.getItem('portal.signs'), JSON.stringify(['🪞', '🎭']), 'and nothing is rewritten');
 });
 
 test('your own signs come first, each once; a new one goes to the front, and the oldest beyond the limit goes', () => {

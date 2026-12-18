@@ -66,9 +66,9 @@ export function addOwnSign(sign: string, storage: Memory | undefined = memory())
   return next;
 }
 
-/** What the grid shows: the person's own first, then the set, each once. */
+/** What the grid shows: the person's own first, then the set, each once. An own sign from after Emoji 11.0 stays kept but is not offered: the room would refuse it. */
 export function tilesOf(own: readonly string[]): string[] {
-  return [...new Set([...own, ...SIGNS])];
+  return [...new Set([...own.filter(isAllowedSign), ...SIGNS])];
 }
 
 /** The next sign when stepping through them with ↑↓ (or ▲▼), round and round. */
