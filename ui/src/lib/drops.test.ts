@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DEFAULT_SIGIL, DROPS_HASH, FLOOR, TUNING_CHARS, cameBack, fadeLevel, sigilOf, stillThere, tuned, wantsDrops } from './drops.ts';
+import { AMIGO_ORIGIN, DEFAULT_SIGIL, DROPS_HASH, FLOOR, TUNING_CHARS, cameBack, dropLink, fadeLevel, sigilOf, stillThere, tuned, wantsDrops } from './drops.ts';
 import type { Drop } from './types.ts';
 
 const MINUTE = 60_000;
@@ -83,4 +83,15 @@ test('an open box asks for its list again when the stream comes back after being
   assert.equal(cameBack('reconnecting', 'live'), true);
   for (const before of [undefined, 'connecting', 'live', 'refused'] as const) assert.equal(cameBack(before, 'live'), false, `${before} → live is not a coming back`);
   for (const now of ['connecting', 'reconnecting', 'refused'] as const) assert.equal(cameBack('reconnecting', now), false);
+});
+
+test('the link a holder gives opens Amigo with its tuner on their frequency: `/?freq=22.2`, which Amigo reads as a frequency and as nothing else', () => {
+  assert.equal(dropLink('22.2'), 'https://amigo.sh/?freq=22.2');
+  assert.equal(AMIGO_ORIGIN, 'https://amigo.sh');
+  for (const freq of ['99.9', '5.5', '144.8']) {
+    const url = new URL(dropLink(freq));
+    assert.equal(url.origin, AMIGO_ORIGIN);
+    assert.equal(url.searchParams.get('freq'), freq);
+    assert.match(url.searchParams.get('freq') ?? '', /^\d{1,3}\.\d$/); // Amigo's own FREQ_PATTERN
+  }
 });

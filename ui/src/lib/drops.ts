@@ -69,3 +69,11 @@ export function tuned(text: string, progress: number, random: () => number = Mat
     })
     .join('');
 }
+
+/** Where a person who wants to leave a packet goes: Amigo, which opens with its tuner already on the frequency (`/?freq=22.2`, what Amigo reads in `freqFromQuery`). */
+export const AMIGO_ORIGIN = 'https://amigo.sh';
+
+/** The link a holder gives to whoever wants to leave them something. */
+export function dropLink(freq: string): string {
+  return `${AMIGO_ORIGIN}/?freq=${encodeURIComponent(freq)}`;
+}

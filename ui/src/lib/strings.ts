@@ -71,6 +71,10 @@ export type Strings = {
   dropEmpty: string;
   dropFailed: string;
   dropTuning: string;
+  dropFreq: string;
+  dropLinkCopy: string;
+  dropLinkCopied: string;
+  dropHint: string;
   dropRetry: string;
   dropList: string;
   dropNew: string;
@@ -183,6 +187,10 @@ const ro: Strings = {
   dropEmpty: 'Nu a rămas nimic aici.',
   dropFailed: 'Nu am putut deschide cutia. Încearcă din nou puțin mai târziu.',
   dropTuning: 'ACORDEZ…',
+  dropFreq: 'frecvență',
+  dropLinkCopy: 'Copiază linkul',
+  dropLinkCopied: 'Link copiat',
+  dropHint: 'Dă linkul celor care vor să-ți lase ceva: se deschide Amigo, acordat pe frecvența ta.',
   dropRetry: 'Încearcă din nou',
   dropList: 'Pachete',
   dropNew: 'A venit ceva',
@@ -285,6 +293,10 @@ const en: Strings = {
   dropEmpty: 'Nothing left here.',
   dropFailed: 'Could not open the box. Try again in a little while.',
   dropTuning: 'TUNING…',
+  dropFreq: 'frequency',
+  dropLinkCopy: 'Copy link',
+  dropLinkCopied: 'Link copied',
+  dropHint: 'Give the link to whoever wants to leave you something: Amigo opens tuned to your frequency.',
   dropRetry: 'Try again',
   dropList: 'Packets',
   dropNew: 'Something came',
@@ -387,6 +399,10 @@ const es: Strings = {
   dropEmpty: 'No queda nada aquí.',
   dropFailed: 'No se pudo abrir la caja. Prueba de nuevo en un rato.',
   dropTuning: 'SINTONIZANDO…',
+  dropFreq: 'frecuencia',
+  dropLinkCopy: 'Copiar enlace',
+  dropLinkCopied: 'Enlace copiado',
+  dropHint: 'Da el enlace a quien quiera dejarte algo: Amigo se abre sintonizado en tu frecuencia.',
   dropRetry: 'Prueba otra vez',
   dropList: 'Paquetes',
   dropNew: 'Llegó algo',
