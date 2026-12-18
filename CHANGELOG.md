@@ -2,7 +2,14 @@
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.8.0 (2026-12-18)
+
+A sign is an emoji any phone since 2018 draws, and the room and the page ask one list for it; and a person who holds a frequency can see it, and give a link that opens Amigo tuned to it. **Something may need setting**: a `sign` in the config that is newer than Emoji 11.0 is now refused when the portal starts (and says so), so look at yours before the deploy; nothing else must be set, the skin contract stays `1`, and the API is as it was, except that `PUT /api/me/sign` answers `400` to a newer one.
+
 - **A sign is an emoji of Unicode Emoji 11.0 or older.** A person who chose a newer one (🪞, 🫨) was a square on phones from before it. 11.0 is a ceiling of compatibility, not a promise that every old phone draws every glyph.  The room, the config and the page ask one list, generated from Unicode's own `emoji-test.txt` (`scripts/gen-sign-vocabulary.mjs`, `src/sign-vocabulary.ts`), and compare the whole sequence, variation selector and all. **What must be set**: nothing, unless a `sign` in your config is newer than 11.0, which is now refused at the start and says so. A sign already kept is read as it is and is not taken back, and the sigil of a drop (the seals of Amigo, whose own set has newer ones) is not under this ceiling. Raising it is a decision: change the version in the script and run it.
+- **The box of drops shows the frequency its holder holds, and a link to give** ([#117](https://github.com/GratiaOS/portal/pull/117)). A holder opened the box and could not tell which frequency was theirs. Under the heading it now says `frequency 22.2` and has a *Copy link* button that puts `https://amigo.sh/?freq=22.2` on the clipboard, the link that opens Amigo with its tuner already on it; while the box is quiet, one line says what the frequency is for. Five parts added to the skin contract (`drop-address`, `drop-freq-label`, `drop-freq`, `drop-copy`, `drop-hint`), which stays `1`; the texts are in the three languages. Nothing must be set, and the API is as it was.
 
 ## 0.7.2 (2026-12-13)
 
