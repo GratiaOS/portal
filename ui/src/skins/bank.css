@@ -809,6 +809,50 @@
     color: var(--accent-ink);
   }
 
+  /* the frequency the holder holds, and the button that copies the link which opens Amigo tuned to it */
+  [data-part='drop-address'] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem 0.75rem;
+    margin: 0.75rem var(--pad) 0.25rem;
+    font-size: 0.8125rem;
+    color: var(--ink-soft);
+  }
+
+  [data-part='drop-freq-label'] {
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-faint);
+  }
+
+  [data-part='drop-freq'] {
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  [data-part='drop-copy'] {
+    padding: 0.25rem 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid var(--ink-faint);
+    color: var(--ink-soft);
+  }
+
+  [data-part='drop-hint'] {
+    max-width: 26rem;
+    margin: 2.5rem auto 0;
+    padding: 0 var(--pad);
+    text-align: center;
+    font-size: 0.8125rem;
+    color: var(--ink-faint);
+  }
+
   [data-part='drop-state'] {
     text-transform: uppercase;
   }
@@ -1719,6 +1763,7 @@
     [data-part='channel'],
     [data-part='drop-seal'],
     [data-part='drop-retry'],
+    [data-part='drop-copy'],
     [data-part='signout'],
     [data-part='install'],
     [data-part='code-copy'],

@@ -329,7 +329,7 @@ export function Room({ token, onSignOut }: { token: string; onSignOut: (refused?
       </aside>
 
       <main data-part="main">
-        {onDrops && state.held && <DropBox title={state.held.title} drops={box.drops} now={box.now} loaded={box.loaded} failed={box.failed} retry={box.retry} burn={box.burn} connection={state.connection} t={t} />}
+        {onDrops && state.held && <DropBox title={state.held.title} freq={state.held.freq} drops={box.drops} now={box.now} loaded={box.loaded} failed={box.failed} retry={box.retry} burn={box.burn} connection={state.connection} t={t} />}
         {selected && (
           <ChannelView
             channelId={selected.id}

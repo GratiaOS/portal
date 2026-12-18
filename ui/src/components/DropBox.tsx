@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import SignalQuality from './SignalQuality.tsx';
 import Words from './Words.tsx';
 import type { Connection } from '../lib/client.ts';
-import { fadeLevel, sigilOf } from '../lib/drops.ts';
+import { dropLink, fadeLevel, sigilOf } from '../lib/drops.ts';
 import type { Strings } from '../lib/strings.ts';
 import type { Drop } from '../lib/types.ts';
 import { useTuning } from '../lib/useTuning.ts';
@@ -81,12 +81,38 @@ function Packet({ drop, open, now, onToggle, onBurn, t }: { drop: Drop; open: bo
   );
 }
 
+/** The frequency the holder holds, and the link that opens Amigo tuned to it: what they give to whoever wants to leave them something. Only they are shown this page. */
+function Address({ freq, t }: { freq: string; t: Strings }) {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(dropLink(freq));
+      setCopied(true);
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // refused outside a secure page: the frequency is there to be read and said
+    }
+  };
+  return (
+    <div data-part="drop-address">
+      <span data-part="drop-freq-label">{t.dropFreq}</span>
+      <code data-part="drop-freq">{freq}</code>
+      <button type="button" data-part="drop-copy" onClick={() => void copy()}>
+        <span aria-live="polite">{copied ? t.dropLinkCopied : t.dropLinkCopy}</span>
+      </button>
+    </div>
+  );
+}
+
 /**
  * The box of drops (RFC 002): what is left on the frequency a person holds, read and not written in. The seal of each packet is broken on its
  * own, one packet open at a time; it has no sender and no hour. There is nothing to write here and nothing to answer: whoever wants an answer wrote their
  * own frequency in the words. A packet whose fade is reached is not in the list the next time the page counts, whether or not it was open.
  */
-export default function DropBox({ title, drops, now, loaded, failed, retry, burn, connection, t }: { title: string; drops: Drop[]; now: number; loaded: boolean; failed: boolean; retry: () => void; burn: (id: string) => Promise<boolean>; connection: Connection; t: Strings }) {
+export default function DropBox({ title, freq, drops, now, loaded, failed, retry, burn, connection, t }: { title: string; freq: string; drops: Drop[]; now: number; loaded: boolean; failed: boolean; retry: () => void; burn: (id: string) => Promise<boolean>; connection: Connection; t: Strings }) {
   const [openId, setOpenId] = useState<string | undefined>(undefined);
   return (
     <section aria-label={title} data-part="channel-view">
@@ -94,6 +120,7 @@ export default function DropBox({ title, drops, now, loaded, failed, retry, burn
         <h2 data-part="channel-title">{title}</h2>
         <SignalQuality connection={connection} t={t} />
       </header>
+      <Address freq={freq} t={t} />
       <div data-part="log">
         {/* while the first answer is awaited the page says so, as Amigo's Room does ("tuning"); a box that is empty is not told as empty: it is only quiet */}
         {!loaded && !failed && (
@@ -112,9 +139,13 @@ export default function DropBox({ title, drops, now, loaded, failed, retry, burn
           </>
         )}
         {loaded && !failed && drops.length === 0 && (
-          <p data-part="sr-only" role="status">
-            {t.dropEmpty}
-          </p>
+          <>
+            <p data-part="sr-only" role="status">
+              {t.dropEmpty}
+            </p>
+            {/* a quiet box is not told as empty, but it says what the frequency is for */}
+            <p data-part="drop-hint">{t.dropHint}</p>
+          </>
         )}
         <ol data-part="drops" aria-label={t.dropList}>
           {drops.map((drop) => (

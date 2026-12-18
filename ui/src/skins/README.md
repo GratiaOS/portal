@@ -210,6 +210,11 @@ For someone who holds a frequency (RFC 002), and only for them: a place after th
 | `drop-burn` | 🔥 *Burn*, only while a packet is open, in the row of `drop-seal`. **Not Close**: Close shuts the packet on this page and keeps it; Burn deletes it at once, for everyone who holds the frequency, with no question, no undo and no way back. So a skin makes it the quieter of the two (a ghost: `drop-seal` stays the main button), keeps room between them, and makes both at least 48 px tall on a phone. It is `disabled` while the request is out | `disabled` (with aria-busy) |
 | `drop-burn-failed` | under the packet, when a burn did not go through: a quiet line (`role="status"`) that says the packet is still there and can be burned again | |
 | `drop-retry` | in the box, when it could not be opened, under the line that says so: the button to try again (it is not there otherwise) | |
+| `drop-address` | under the box's heading, for the holder: the frequency they hold and the button that copies the link which opens Amigo tuned to it. Wraps on a narrow screen | |
+| `drop-freq-label` | the word *frequency*, in `drop-address` | |
+| `drop-freq` | the frequency itself (`22.2`), a `code`: a skin draws it in a fixed-width font | |
+| `drop-copy` | *Copy link*: puts `https://amigo.sh/?freq=22.2` on the clipboard, and says *Link copied* for a moment (announced politely to a screen reader) | |
+| `drop-hint` | only while the box is quiet: one line that says what the frequency is for (give the link to whoever wants to leave something). Gone when a packet is there | |
 | `drop-fade` | a line under it, `aria-hidden`, that a skin draws as long as `--fade` | |
 | `drop-body` | what the packet holds once the seal is broken: noise that settles into the words (about a second, none with reduced motion), then the same words as a message (`content`, `text`, …) | |
 | `channel-new` | in the channel list, beside the box: the quiet mark that something came. A dot, with no count, no sound and no notice; it goes when the box is looked at | |
