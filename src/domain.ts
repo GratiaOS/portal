@@ -49,8 +49,8 @@ export function isSign(value: unknown): value is string {
 }
 
 /**
- * What a person may be given or may choose as a sign: one emoji (`isSign`) that is also in Unicode Emoji 11.0 or older, so that it is
- * drawn, and not a square, on the phones of everyone in the room. It is for writing a sign: a sign already kept is read as it is, and a
+ * What a person may be given or may choose as a sign: one emoji (`isSign`) that is also in Unicode Emoji 11.0 or older, as a ceiling of
+ * compatibility (phones of that time and after draw it; not a promise for every old phone). It is for writing a sign: a sign already kept is read as it is, and a
  * sigil (a seal from Amigo, whose own set has newer emoji) stays on `isSign`. The ceiling is in src/sign-vocabulary.ts.
  */
 export function isAllowedSign(value: unknown): value is string {
